@@ -45,10 +45,13 @@ Page {
                 onClicked: {
                     app.asking = true
                     if (!app.fingerprint) app.show(qsTr("Touch the fingerprint sensor"))
-                    app.call(app.fingerprint ? "disable_fingerprint" : "enable_fingerprint", [],
+                    var turningOn = !app.fingerprint
+                    app.call(turningOn ? "enable_fingerprint" : "disable_fingerprint", [],
                              function (r) {
                                  app.asking = false
                                  if (r.error) app.show(r.error)
+                                 else app.show(turningOn ? qsTr("Fingerprint unlock is on")
+                                                         : qsTr("Fingerprint unlock is off"))
                                  app.refreshState()
                              })
                 }

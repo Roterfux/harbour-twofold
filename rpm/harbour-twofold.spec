@@ -1,6 +1,6 @@
 Name:       harbour-twofold
 Summary:    Two-factor authentication codes, Aegis compatible
-Version:    0.3.3
+Version:    0.3.4
 Release:    1
 License:    GPLv3+
 Source0:    %{name}-%{version}.tar.bz2
@@ -57,6 +57,9 @@ done
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Fri Dec 04 2026 Twofold contributors - 0.3.4-1
+- Turning fingerprint unlock on or off in Settings shows a confirmation
+
 * Fri Dec 04 2026 Twofold contributors - 0.3.3-1
 - Fingerprint unlock works: the sensor recognised the finger, but the app never heard it
 
