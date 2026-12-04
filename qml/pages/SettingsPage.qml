@@ -55,7 +55,6 @@ Page {
                              })
                 }
             }
-            FingerPrompt { app: page.app }
 
             SectionHeader { text: qsTr("Password") }
             PasswordField {
@@ -128,4 +127,6 @@ Page {
             }
         }
     }
+
+    FingerPrompt { app: page.app }   // over the whole page while waiting for the finger
 }

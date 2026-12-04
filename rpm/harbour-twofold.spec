@@ -1,6 +1,6 @@
 Name:       harbour-twofold
 Summary:    Two-factor authentication codes, Aegis compatible
-Version:    0.3.5
+Version:    0.3.6
 Release:    1
 License:    GPLv3+
 Source0:    %{name}-%{version}.tar.bz2
@@ -57,6 +57,10 @@ done
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Fri Dec 04 2026 Twofold contributors - 0.3.6-1
+- Waiting for the fingerprint shows a full-screen overlay: a drawn fingerprint in a
+  pulsing circle and "Place your finger on the sensor"
+
 * Fri Dec 04 2026 Twofold contributors - 0.3.5-1
 - While the app waits for the fingerprint, a pulsing fingerprint sign and "Place your
   finger on the sensor" show on the lock page and in Settings

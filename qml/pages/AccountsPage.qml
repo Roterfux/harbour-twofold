@@ -221,7 +221,6 @@ Page {
                 text: qsTr("Unlock with fingerprint")
                 onClicked: app.unlockFingerprint()
             }
-            FingerPrompt { app: page.app }
             BusyIndicator {
                 id: busy
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -435,4 +434,6 @@ Page {
         target: app
         onNoticeChanged: if (app.notice) { banner.opacity = 1; bannerTimer.restart() }
     }
+
+    FingerPrompt { app: page.app }   // over the whole page while waiting for the finger
 }
