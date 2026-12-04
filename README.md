@@ -13,9 +13,11 @@ QML + PyOtherSide, Python standard library; AES-GCM and scrypt through OpenSSL's
 - Scan an account's QR code with the camera, or read it from a picture (screenshot).
   `python/qrscan.py` is shared with FastShot; the scan page comes from Synctide.
 - The next code is shown small below the current one.
-- Unlock with fingerprint (Settings): the system polkit dialog asks for the fingerprint or the
-  security code. While on, the vault key is kept in `fingerprint.key` (mode 0600) next to the
-  vault. Polkit needs the app sandbox off (`Sandboxing=Disabled`).
+- Unlock with fingerprint (Settings): touch the sensor when asked. The app asks the
+  fingerprint service (`org.sailfishos.fingerprint1`, Identify) directly; the system polkit
+  dialog is only the fallback where that service is missing. While on, the vault key is kept
+  in `fingerprint.key` (mode 0600) next to the vault. The app sandbox is off
+  (`Sandboxing=Disabled`).
 - Forgot the password: lock screen → pull down → "Reset app". The old vault is kept as
   `vault.json.reset-<time>` and can be imported again with its password.
 - Auto-lock after a chosen time in the background. No internet permission.
