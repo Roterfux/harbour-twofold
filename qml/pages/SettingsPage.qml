@@ -43,8 +43,8 @@ Page {
                 automaticCheck: false
                 enabled: !app.asking
                 onClicked: {
-                    app.asking = true
                     var turningOn = !app.fingerprint
+                    app.asking = turningOn            // only turning on waits for a finger
                     app.call(turningOn ? "enable_fingerprint" : "disable_fingerprint", [],
                              function (r) {
                                  app.asking = false
