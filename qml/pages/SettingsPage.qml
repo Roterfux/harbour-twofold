@@ -44,7 +44,6 @@ Page {
                 enabled: !app.asking
                 onClicked: {
                     app.asking = true
-                    if (!app.fingerprint) app.show(qsTr("Touch the fingerprint sensor"))
                     var turningOn = !app.fingerprint
                     app.call(turningOn ? "enable_fingerprint" : "disable_fingerprint", [],
                              function (r) {
@@ -56,6 +55,7 @@ Page {
                              })
                 }
             }
+            FingerPrompt { app: page.app }
 
             SectionHeader { text: qsTr("Password") }
             PasswordField {
