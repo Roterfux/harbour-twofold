@@ -71,56 +71,24 @@ def _polkit_auth():
     return bool(reply.unpack()[0][0])
 
 
-FP_NAME = "org.sailfishos.fingerprint1"
-FP_PATH = "/org/sailfishos/fingerprint1"
-
-
 def _sensor_auth(seconds=30):
     """Ask the fingerprint service directly (no system dialog): True when an enrolled finger
     is identified. Used first because the polkit agent can crash (seen with Patchmanager
-    patches on 5.2.0.22)."""
-    from gi.repository import Gio, GLib
-    bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
-    ctx = GLib.MainContext.new()          # own loop: PyOtherSide calls run in a worker thread
-    ctx.push_thread_default()
-    try:
-        loop, result = GLib.MainLoop.new(ctx, False), []
-
-        def on_signal(_c, _s, _p, _i, signal, _params):
-            if signal in ("Identified", "Failed", "Aborted"):
-                result.append(signal == "Identified")
-                loop.quit()
-
-        sub = bus.signal_subscribe(FP_NAME, FP_NAME, None, FP_PATH, None,
-                                   Gio.DBusSignalFlags.NONE, on_signal)
-        code = bus.call_sync(FP_NAME, FP_PATH, FP_NAME, "Identify", None,
-                             GLib.VariantType("(i)"), Gio.DBusCallFlags.NONE, 5000,
-                             None).unpack()[0]
-        if code != 0:
-            bus.signal_unsubscribe(sub)
-            raise RuntimeError("fingerprint sensor busy (code %d)" % code)
-        timer = GLib.timeout_source_new_seconds(seconds)
-        timer.set_callback(lambda *_: loop.quit())
-        timer.attach(ctx)
-        loop.run()
-        timer.destroy()
-        bus.signal_unsubscribe(sub)
-        if not result:                    # timed out: free the sensor for the lock screen
-            bus.call_sync(FP_NAME, FP_PATH, FP_NAME, "Abort", None, None,
-                          Gio.DBusCallFlags.NONE, 5000, None)
-        return bool(result and result[0])
-    finally:
-        ctx.pop_thread_default()
+    patches on 5.2.0.22). None when the phone has no fingerprint service."""
+    import subprocess
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fpsensor.py")
+    run = subprocess.run(["/usr/bin/python3", script, str(seconds)], stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, timeout=seconds + 15)
+    if run.returncode == 3:
+        return None
+    if run.returncode == 2:
+        raise RuntimeError(run.stderr.decode(errors="replace").strip() or "fingerprint sensor busy")
+    return run.returncode == 0
 
 
 def _default_auth():
-    from gi.repository import GLib
-    try:
-        return _sensor_auth()
-    except GLib.Error as err:             # no fingerprint service on this phone: system dialog
-        if "ServiceUnknown" not in str(err):
-            raise
-        return _polkit_auth()
+    found = _sensor_auth()
+    return _polkit_auth() if found is None else found   # None: no service, use the system dialog
 
 
 def _confirmed():
