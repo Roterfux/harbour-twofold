@@ -71,9 +71,61 @@ def _polkit_auth():
     return bool(reply.unpack()[0][0])
 
 
+FP_NAME = "org.sailfishos.fingerprint1"
+FP_PATH = "/org/sailfishos/fingerprint1"
+
+
+def _sensor_auth(seconds=30):
+    """Ask the fingerprint service directly (no system dialog): True when an enrolled finger
+    is identified. Used first because the polkit agent can crash (seen with Patchmanager
+    patches on 5.2.0.22)."""
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    ctx = GLib.MainContext.new()          # own loop: PyOtherSide calls run in a worker thread
+    ctx.push_thread_default()
+    try:
+        loop, result = GLib.MainLoop.new(ctx, False), []
+
+        def on_signal(_c, _s, _p, _i, signal, _params):
+            if signal in ("Identified", "Failed", "Aborted"):
+                result.append(signal == "Identified")
+                loop.quit()
+
+        sub = bus.signal_subscribe(FP_NAME, FP_NAME, None, FP_PATH, None,
+                                   Gio.DBusSignalFlags.NONE, on_signal)
+        code = bus.call_sync(FP_NAME, FP_PATH, FP_NAME, "Identify", None,
+                             GLib.VariantType("(i)"), Gio.DBusCallFlags.NONE, 5000,
+                             None).unpack()[0]
+        if code != 0:
+            bus.signal_unsubscribe(sub)
+            raise RuntimeError("fingerprint sensor busy (code %d)" % code)
+        timer = GLib.timeout_source_new_seconds(seconds)
+        timer.set_callback(lambda *_: loop.quit())
+        timer.attach(ctx)
+        loop.run()
+        timer.destroy()
+        bus.signal_unsubscribe(sub)
+        if not result:                    # timed out: free the sensor for the lock screen
+            bus.call_sync(FP_NAME, FP_PATH, FP_NAME, "Abort", None, None,
+                          Gio.DBusCallFlags.NONE, 5000, None)
+        return bool(result and result[0])
+    finally:
+        ctx.pop_thread_default()
+
+
+def _default_auth():
+    from gi.repository import GLib
+    try:
+        return _sensor_auth()
+    except GLib.Error as err:             # no fingerprint service on this phone: system dialog
+        if "ServiceUnknown" not in str(err):
+            raise
+        return _polkit_auth()
+
+
 def _confirmed():
     try:
-        return (system_auth or _polkit_auth)()
+        return (system_auth or _default_auth)()
     except ImportError:
         raise RuntimeError("python3-gobject (gi) is missing")
 
@@ -82,7 +134,7 @@ def enable_fingerprint():
     try:
         _need_open()
         if not _confirmed():
-            return _fail("Not confirmed")
+            return _fail("Fingerprint not recognised (or no touch in 30 s)")
         fd = os.open(_key_path(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as handle:
             handle.write(store.master.hex())
@@ -104,7 +156,7 @@ def disable_fingerprint():
 def unlock_fingerprint():
     try:
         if not _confirmed():
-            return _fail("Not confirmed")
+            return _fail("Fingerprint not recognised (or no touch in 30 s)")
         with open(_key_path()) as handle:
             master = bytes.fromhex(handle.read().strip())
         store.unlock_key(master)

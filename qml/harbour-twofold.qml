@@ -25,6 +25,7 @@ ApplicationWindow {
     function unlockFingerprint() {
         if (asking) return
         asking = true
+        show(qsTr("Touch the fingerprint sensor"))
         call("unlock_fingerprint", [], function (r) {
             asking = false
             if (r.error) show(r.error)

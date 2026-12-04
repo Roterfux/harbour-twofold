@@ -36,7 +36,7 @@ Page {
 
             TextSwitch {
                 text: qsTr("Unlock with fingerprint")
-                description: qsTr("Asks through the system dialog (fingerprint or security code). "
+                description: qsTr("Touch the fingerprint sensor to unlock. "
                                   + "While on, the vault key is kept on the phone, so anyone "
                                   + "with access to its files can open the vault.")
                 checked: app.fingerprint
@@ -44,6 +44,7 @@ Page {
                 enabled: !app.asking
                 onClicked: {
                     app.asking = true
+                    if (!app.fingerprint) app.show(qsTr("Touch the fingerprint sensor"))
                     app.call(app.fingerprint ? "disable_fingerprint" : "enable_fingerprint", [],
                              function (r) {
                                  app.asking = false

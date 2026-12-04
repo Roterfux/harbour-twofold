@@ -1,10 +1,11 @@
 Name:       harbour-twofold
 Summary:    Two-factor authentication codes, Aegis compatible
-Version:    0.3.1
+Version:    0.3.2
 Release:    1
 License:    GPLv3+
-BuildArch:  noarch
 Source0:    %{name}-%{version}.tar.bz2
+# Built for aarch64 only (the phone); nothing is compiled
+%global debug_package %{nil}
 
 # UI
 Requires:   sailfishsilica-qt5 >= 1.1.0
@@ -56,6 +57,12 @@ done
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Fri Dec 04 2026 Twofold contributors - 0.3.2-1
+- Fingerprint unlock talks to the fingerprint sensor directly: touch the sensor when the
+  app asks. The system dialog is only used on phones without the fingerprint service (it
+  crashed on some phones with Patchmanager patches, so nothing happened)
+- Package is built for aarch64
+
 * Sun Nov 22 2026 Twofold contributors - 0.3.1-1
 - Forgot the password: "Reset app" in the lock screen's pull-down menu starts over with a
   new password; the old vault is kept (renamed) and can be imported again with its password
